@@ -133,5 +133,5 @@ async function tick(): Promise<void> {
 export function startAdminWebPush(): void {
   if (!URL || !SERVICE) { console.log('[AdminWebPush] Supabase yapılandırılmadı, kapalı'); return; }
   vapid().then(() => console.log('[AdminWebPush] hazır')).catch(e => console.warn('[AdminWebPush] VAPID:', e?.message || e));
-  setInterval(() => { void tick(); }, 10_000);
+  setInterval(() => { void tick(); }, 30_000); // 29.11 egress: 10 sn → 30 sn
 }

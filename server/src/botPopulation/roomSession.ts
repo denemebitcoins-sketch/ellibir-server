@@ -1,7 +1,7 @@
 import { isPopulationBet } from '../tableBets';
 import { randomUUID } from 'node:crypto';
 import { PopulationTableChat } from './tableChat';
-import { CharacterLease, CharacterRecord, PopulationGame, PopulationMatch, PopulationParticipant, PopulationStorage } from './storage';
+import { CharacterLease, CharacterRecord, PopulationGame, PopulationMatch, PopulationParticipant, PopulationStorage, leaseNeedsRenewal } from './storage';
 
 export interface PopulationRoomHost {
   canReserve(seat: number): boolean;
@@ -127,16 +127,19 @@ export class PopulationRoomSession {
       role: o.character.cosmetic_vip ? 'vip' : 'normal', avatarKey: o.character.avatar_key });
   }
 
-  renew(): Promise<void> {
+  renew(force = true): Promise<void> {
     if (this.renewing) return this.renewing;
-    this.renewing = this.renewAll().finally(() => { this.renewing = null; });
+    this.renewing = this.renewAll(force).finally(() => { this.renewing = null; });
     return this.renewing;
   }
   private lastRenewOkAt = Date.now();
-  private async renewAll() {
+  private async renewAll(force = true) {
     if (this.disposed) return;
     try {
-      for (const o of this.occupants.values()) o.lease = await this.storage.heartbeat(o.character.id, this.owner, o.lease.token);
+      for (const o of this.occupants.values()) {
+        if (!force && !leaseNeedsRenewal(o.lease)) continue; // 29.11 egress: taze kira için DB çağrısı yok
+        o.lease = await this.storage.heartbeat(o.character.id, this.owner, o.lease.token);
+      }
       this.fenced = false;
       this.lastRenewOkAt = Date.now();
     } catch (error) {

@@ -1,6 +1,6 @@
 import { isPopulationBet } from '../tableBets';
 import { randomUUID } from 'node:crypto';
-import { CharacterLease, CharacterRecord, PopulationGame, PopulationSnapshot, PopulationStorage } from './storage';
+import { CharacterLease, CharacterRecord, PopulationGame, PopulationSnapshot, PopulationStorage, leaseNeedsRenewal } from './storage';
 import { PopulationRoomSession } from './roomSession';
 
 export interface PopulationTablePlan {
@@ -198,7 +198,7 @@ export class PopulationDirector {
         if (!running || this.now() >= item.rotateAt || used.size > snapshot.control.max_active) {
           await this.storage.release(id, this.owner, item.lease.token);
           this.lobby.delete(id); used.delete(id); this.rest(id);
-        } else item.lease = await this.storage.heartbeat(id, this.owner, item.lease.token);
+        } else if (leaseNeedsRenewal(item.lease, this.now())) item.lease = await this.storage.heartbeat(id, this.owner, item.lease.token);
       } catch (e) {
         // An expired/replaced lobby lease never remains a visible local participant.
         this.lobby.delete(id); this.rest(id); this.note('lobby', e);

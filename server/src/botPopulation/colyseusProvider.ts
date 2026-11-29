@@ -3,7 +3,7 @@ import { matchMaker, Room } from '@colyseus/core';
 import { PopulationRoomProvider, PopulationTablePlan } from './director';
 import { PopulationRoomBinding } from './roomBinding';
 import { PopulationRoomSession, isLeaseLost, TRANSIENT_GRACE_MS } from './roomSession';
-import { PopulationRoomLease, PopulationStorage } from './storage';
+import { PopulationRoomLease, PopulationStorage, leaseNeedsRenewal } from './storage';
 
 /** A salon shows ONE card per table number (per game, and per variant for okey) whatever the
  * room mode is, while matchmaking keys rooms by mode too. A human duo/duo3/quad room therefore
@@ -189,6 +189,7 @@ export class ColyseusPopulationProvider implements PopulationRoomProvider {
         if (held.cleanupOnly) {
           await this.release(held); this.held.delete(key); continue;
         }
+        if (!leaseNeedsRenewal(held.lease)) { (held as any).lastOkAt = Date.now(); held.binding?.session?.setAuthority(true); continue; } // 29.11 egress: kira taze
         held.lease = await held.storage.heartbeatRoom(key, held.lease.owner_id, held.lease.token);
         (held as any).lastOkAt = Date.now();
         held.binding?.session?.setAuthority(true);

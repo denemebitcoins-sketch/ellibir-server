@@ -7,6 +7,14 @@ export interface PopulationControl { mode: PopulationMode; max_active: number; r
   /** Yalnız control_state: son 90 sn'de görülen gerçek oyuncu sayısı. */
   online?: number; }
 export interface CharacterRecord extends CharacterSeed { chips: number; enabled: boolean; last_refill_day: string | null; }
+/** 29.11 EGRESS: kira bitimine bu süreden fazla varsa yenileme çağrısı atlanır (DB kirası 4 dk → ≈dakikada bir yenileme).
+ *  Kira kısaysa (ör. 45 sn) her turda yenilenmeye devam eder; süre değerine bağlı değil, güvenli. */
+export const LEASE_REFRESH_AHEAD_MS = 180_000;
+export function leaseNeedsRenewal(lease: { expires_at?: string | null } | null | undefined, now = Date.now()): boolean {
+  const t = Date.parse(lease?.expires_at ?? '');
+  return !Number.isFinite(t) || t - now <= LEASE_REFRESH_AHEAD_MS;
+}
+
 export interface CharacterLease {
   character_id: string;
   owner_id: string;

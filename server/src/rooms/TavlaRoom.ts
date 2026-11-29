@@ -140,7 +140,7 @@ export class TavlaRoom extends Room {
     this.population = population;
     this.autoDispose = false;
     this.populationHeartbeat = setInterval(() => {
-      void population.renew().catch((e: any) => console.warn('[population] lease renewal:', e?.message));
+      void population.renew(false).catch((e: any) => console.warn('[population] lease renewal:', e?.message));
     }, 10000);
     this.populationHeartbeat.unref?.();
     return population;
